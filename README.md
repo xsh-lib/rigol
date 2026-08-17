@@ -46,7 +46,7 @@ Every utility takes `-H HOST` (default `$XSH_RIGOL_HOST` = `rigol.local`). See
 
 ```sh
 xsh load xsh-lib/core
-xsh load alexzhangs/rigol            # (repo name may differ until published)
+xsh load xsh-lib/rigol
 
 # Reach the scope (defaults to rigol.local; -H for IP)
 xsh rigol/adb/connect -H 192.168.1.100
@@ -57,8 +57,10 @@ xsh rigol/ui/panel wifi
 xsh rigol/ui/ime-install ./simplekeyboard.apk
 xsh rigol/ui/panel collapse
 
-# Persist mDNS name so `rigol.local` always works after reboot
-xsh rigol/net/mdns-hook -n RIGOL
+# Persist mDNS + hostname across reboot (firmware resets them).
+# No -n keeps the scope's own hostname; add -n NAME for a custom short name.
+xsh rigol/net/mdns-hook
+xsh rigol/net/mdns-hook -n dho804
 
 # Talk SCPI
 xsh rigol/scpi/send '*IDN?'

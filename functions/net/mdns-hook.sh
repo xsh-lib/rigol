@@ -24,9 +24,10 @@
 #?
 #? Options:
 #?   [-H HOST]       Scope host/IP to reach NOW. Default: $XSH_RIGOL_HOST.
-#?   [-n HOSTNAME]   Hostname to persist. Default: RIGOL (=> rigol.local;
-#?                   mDNS resolution is case-insensitive). The firmware's own
-#?                   factory default is RIGOL_<serial> (e.g. RIGOL_DHO8Axxxxxxx).
+#?   [-n HOSTNAME]   Hostname to persist. Default: the scope's CURRENT hostname
+#?                   (read via SCPI at install time) — i.e. the firmware's own
+#?                   factory name (`RIGOL_<serial>`) unless you've changed it.
+#?                   Pass -n to persist a custom, shorter name instead.
 #?   [-u]            Uninstall: restore the boot-script backup and remove the
 #?                   installed files.
 #?
@@ -34,13 +35,13 @@
 #?   0 on success; 1 on failure; 2 on bad arguments.
 #?
 #? Example:
-#?   @mdns-hook                 # persist hostname "RIGOL", apply now
-#?   @mdns-hook -n dho804       # use a different name
+#?   @mdns-hook                 # keep the scope's own hostname, enable mDNS
+#?   @mdns-hook -n dho804       # persist a custom, shorter name instead
 #?   @mdns-hook -u              # revert everything
 #?
 function mdns-hook () {
     declare host=${XSH_RIGOL_HOST:-rigol.local}
-    declare hostname=RIGOL
+    declare hostname=""
     declare uninstall=false
     while [[ $# -gt 0 ]]; do
         case "$1" in
@@ -66,6 +67,16 @@ function mdns-hook () {
         " >/dev/null 2>&1
         printf 'rigol/net/mdns-hook: reverted (boot script restored, files removed).\n'
         return 0
+    fi
+
+    # Default hostname = the scope's current name (its factory RIGOL_<serial>,
+    # unless already customized). Read it via SCPI so we don't hard-code any.
+    if [[ -z $hostname ]]; then
+        hostname=$(xsh rigol/scpi/send -H "$host" ':LAN:HOST:NAME?' 2>/dev/null | sed -n 's/.*-> //p')
+        if [[ -z $hostname ]]; then
+            printf 'rigol/net/mdns-hook: could not read current hostname; pass -n NAME\n' >&2
+            return 1
+        fi
     fi
 
     # 1) write the apply script (literal body; only the hostname is templated).
