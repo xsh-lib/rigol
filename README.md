@@ -66,14 +66,23 @@ xsh rigol/net/mdns-hook -n dho804
 xsh rigol/scpi/send '*IDN?'
 ```
 
-### Aliases
+### Imported commands
 
-Expose any utility as a bare command with `xsh imports` (add to your shell rc):
+`xsh imports` links a utility as a command named by its full path with `-` in
+place of `/` (its LPUC) — **not** a bare name — which keeps names collision-free:
 
 ```sh
 xsh imports rigol/ui/panel rigol/scpi/send
-panel wifi
-send '*IDN?'
+rigol-ui-panel wifi
+rigol-scpi-send '*IDN?'
+```
+
+Prefer short names? Add your own shell aliases/functions, e.g. in `~/.bash_profile`:
+
+```sh
+ADB=rigol.local:55555
+rigol-panel() { adb connect "$ADB" >/dev/null 2>&1; adb -s "$ADB" shell cmd statusbar expand-settings; }
+rigol-shell() { adb connect "$ADB" >/dev/null 2>&1; adb -s "$ADB" root >/dev/null 2>&1; adb connect "$ADB" >/dev/null 2>&1; adb -s "$ADB" shell "$@"; }
 ```
 
 
